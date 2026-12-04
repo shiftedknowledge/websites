@@ -12,8 +12,9 @@ sites:
     cloudflare_project: shifted-knowledge
     production_branch: main
     output_dir: .infra/sites/shifted-knowledge/dist
-    schema: 3            # must equal sites/shifted-knowledge/CONTENT_SCHEMA
+    schema: 4            # must equal sites/shifted-knowledge/CONTENT_SCHEMA
                          # 2 -> 3 on 2026-07-28: markdown-only, symlinks rejected.
+                         # 3 -> 4 on 2026-12-04: content/downloads/ (PDFs) served at /downloads/.
     domain: shiftedknowledge.com          # apex + www are attached to the Pages project
     mail: fastmail                        # see docs/dns.md
     infra_ref: main      # production. NOTE: the *preview* env is still pinned to SHA

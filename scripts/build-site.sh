@@ -8,7 +8,8 @@
 #     <site>          folder name under sites/ (e.g. shifted-knowledge)
 #     <content-root>  path to the checked-out content repo (Cloudflare: "$PWD")
 #
-# It writes ONLY into sites/<site>/src/content. It never touches app source.
+# It writes ONLY into sites/<site>/src/content and, for a site that accepts
+# downloads, sites/<site>/public/downloads. It never touches app source.
 # On any failure it exits non-zero and publishes nothing, so the last good
 # deployment of the site stays live.
 #
@@ -28,9 +29,10 @@ INFRA_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 CONTENT_ROOT="$(cd "$CONTENT_ROOT" && pwd)"
 
 # 1. Allowlist the site. Never trust an arbitrary name to index into the tree.
+#    DOWNLOADS: whether the site's content contract has a downloads/ folder.
 case "$SITE" in
-  shifted-knowledge) ;;
-  moment-hill) ;;
+  shifted-knowledge) DOWNLOADS=yes ;;
+  moment-hill)       DOWNLOADS=no ;;
   *) echo "build-site: unknown site '$SITE'" >&2; exit 1 ;;
 esac
 
@@ -81,9 +83,47 @@ mkdir -p "$DEST"
 shopt -s nullglob
 for dir in "$CONTENT_DIR"/*/; do
   name="$(basename "$dir")"
+  # downloads/ is not a collection: it is published as files, below.
+  [ "$name" = "downloads" ] && continue
   cp -R "$dir" "$DEST/$name"
 done
 shopt -u nullglob
+
+# 3b. Downloads. content/downloads/ holds files offered for download as they are,
+#     served at /downloads/<name>. Fail closed: only a site whose contract has
+#     the folder may carry one, and only flat, lowercase, hyphenated PDFs. Anything
+#     else (a page, a script, a subfolder) would be served from the site's origin.
+DL_SRC="$CONTENT_DIR/downloads"
+DL_DEST="$APP/public/downloads"
+[ -L "$DL_DEST" ] && rm -f "$DL_DEST"
+rm -rf "$DL_DEST"
+if [ -e "$DL_SRC" ]; then
+  if [ "$DOWNLOADS" != yes ]; then
+    echo "build-site: $SITE's content contract has no downloads/ folder" >&2
+    exit 1
+  fi
+  [ -d "$DL_SRC" ] || { echo "build-site: content/downloads is not a directory" >&2; exit 1; }
+  bad="$(find "$DL_SRC" -mindepth 1 ! -name '.DS_Store' \( ! -type f -o -path "$DL_SRC/*/*" \) -print -quit)"
+  if [ -z "$bad" ]; then
+    for f in "$DL_SRC"/* "$DL_SRC"/.[!.]* "$DL_SRC"/..?*; do
+      [ -e "$f" ] || continue
+      name="$(basename "$f")"
+      [ "$name" = ".DS_Store" ] && continue
+      case "$name" in
+        *[!a-z0-9.-]* | -* | .*) bad="$f"; break ;;
+        *.pdf) ;;
+        *) bad="$f"; break ;;
+      esac
+    done
+  fi
+  if [ -n "$bad" ]; then
+    echo "build-site: not allowed in content/downloads: ${bad#$CONTENT_ROOT/}" >&2
+    echo "            Only flat, lowercase, hyphenated .pdf files." >&2
+    exit 1
+  fi
+  mkdir -p "$DL_DEST"
+  find "$DL_SRC" -mindepth 1 -type f -name '*.pdf' -exec cp {} "$DL_DEST/" \;
+fi
 
 # 4. Build the app through its npm script, not a bare astro build: the script is
 #    the site's own contract and may do more than astro build.

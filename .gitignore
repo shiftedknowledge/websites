@@ -8,6 +8,8 @@ dist/
 # it must never be committed into the infrastructure repo. No trailing slash, so
 # this also ignores the dev-link symlink (git sees a symlink as a file, not a dir).
 sites/*/src/content
+# Downloads are content too, copied in from content/downloads by the same scripts.
+sites/*/public/downloads
 
 # The throwaway infra clone Cloudflare makes during a build.
 .infra/

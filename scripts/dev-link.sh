@@ -43,5 +43,13 @@ TARGET="$APP/src/content"
 rm -rf "$TARGET"
 ln -s "$CONTENT_DIR" "$TARGET"
 
+# Downloads are served from public/, so they get a link of their own.
+DL="$APP/public/downloads"
+rm -rf "$DL"
+if [ -d "$CONTENT_DIR/downloads" ]; then
+  ln -s "$CONTENT_DIR/downloads" "$DL"
+  echo "dev-link: $DL -> $CONTENT_DIR/downloads"
+fi
+
 echo "dev-link: $APP/src/content -> $CONTENT_DIR"
 echo "Now: cd sites/$SITE && npm install && ./preview.sh"

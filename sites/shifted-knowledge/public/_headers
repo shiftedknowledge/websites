@@ -1,2 +1,8 @@
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' https:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+
+# Downloads are saved, not shown: the CSP above (object-src 'none') would stop a
+# browser's PDF viewer, and a file to keep is the point.
+/downloads/*
+  Content-Disposition: attachment
+  X-Content-Type-Options: nosniff

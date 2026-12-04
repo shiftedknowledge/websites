@@ -24,7 +24,7 @@ are `n + 1` repositories.
 
 ```
 shiftedknowledge/websites                 public   this repo: apps, build, deploy
-shiftedknowledge/shifted-knowledge-content  private  markdown + images
+shiftedknowledge/shifted-knowledge-content  private  markdown + images + downloads/
 shiftedknowledge/moment-hill-content        private  markdown + images + newsletters/
 ```
 
@@ -53,7 +53,7 @@ Local checkouts on this machine:
 | Voice | first person, plain | measured, senior, British |
 
 Both are bespoke Astro 6 apps on Tailwind v4. They share the build and deploy
-plumbing and nothing visual. `CONTENT_SCHEMA` is `3` for Shifted Knowledge and
+plumbing and nothing visual. `CONTENT_SCHEMA` is `4` for Shifted Knowledge and
 `2` for Moment Hill; the number is per site and they are not meant to march in
 step.
 
@@ -95,7 +95,10 @@ to this one. A push to content triggers the build:
 2. The build command clones this repo at `INFRA_REF` into `.infra/`.
 3. [`build-site.sh`](../scripts/build-site.sh) runs. It checks both the site and
    schema in `content-contract.yml` against the app, rejects symlinks, copies
-   every `content/*/` directory into `sites/<site>/src/content/`, runs `npm ci
+   every `content/*/` directory but `downloads/` into `sites/<site>/src/content/`,
+   copies `content/downloads/` to `sites/<site>/public/downloads/` for a site
+   whose contract has it (flat, lowercase `.pdf` files only; anything else, or
+   the folder on another site, fails the build), runs `npm ci
    && npm run build`, and confirms `dist/` is non-empty. The collection loaders
    accept markdown only; MDX is deliberately excluded because it can execute
    JavaScript during a build.
